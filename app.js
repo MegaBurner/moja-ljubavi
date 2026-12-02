@@ -6,11 +6,13 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
 // Configuration & Curated Botanical ASCII Palette
 // ---------------------------------------------------------------------------
 const FPS = 24;
-const FRAME_GROW_END = 70;
-const FRAME_LOOP_START = 164;
+const FRAME_LOOP_START = 165;
 const FRAME_TOTAL = 204;
-const LOOP_START_SEC = FRAME_LOOP_START / FPS;
-const LOOP_LEN_SEC = (FRAME_TOTAL - FRAME_LOOP_START) / FPS;
+const MIN_ANIM_SEC = 1 / FPS;       // Blender frame 1 starts at 0.0417s
+const LOOP_START_SEC = FRAME_LOOP_START / FPS; // 6.875s (fully bloomed!)
+let maxClipSec = 8.4583;            // Updated dynamically from loaded GLB clips
+let loopEndSec = 8.38;              // Strictly < maxClipSec (zero wrap-around!)
+const BREATH_PERIOD_SEC = 3.6;      // Slow dreamy cosine breath cycle once bloomed
 
 const COLS = 96;
 const ROWS = 54;
@@ -243,9 +245,18 @@ loader.load(
     scene.add(peonyRoot);
 
     mixer = new THREE.AnimationMixer(peonyRoot);
+    let maxDur = 0;
     for (const clip of gltf.animations) {
+      if (clip.duration > maxDur) maxDur = clip.duration;
       const action = mixer.clipAction(clip);
+      // LoopOnce + clampWhenFinished guarantees an action can NEVER wrap back to frame 0!
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
       action.play();
+    }
+    if (maxDur > LOOP_START_SEC + 0.2) {
+      maxClipSec = maxDur;
+      loopEndSec = maxDur - 0.06; // generous safety margin below clip end
     }
 
     modelReady = true;
@@ -313,14 +324,14 @@ function resizeAll() {
 // ---------------------------------------------------------------------------
 // Cinematic Auto-Camera (matches Blender V3 framing in Three.js Y-up space!)
 // ---------------------------------------------------------------------------
-function updateCinematicCamera(frameFloat) {
+function updateCinematicCamera(frameFloat, elapsedSec = 0) {
   const f = frameFloat;
   let breathSin = 0;
   let breathCos = 1;
-  if (f >= FRAME_LOOP_START) {
-    const u = (f - FRAME_LOOP_START) / (FRAME_TOTAL - FRAME_LOOP_START);
-    breathSin = Math.sin(2 * Math.PI * u);
-    breathCos = Math.cos(2 * Math.PI * u);
+  if (elapsedSec > LOOP_START_SEC) {
+    const phase = ((elapsedSec - LOOP_START_SEC) / BREATH_PERIOD_SEC) * Math.PI * 2;
+    breathSin = Math.sin(phase);
+    breathCos = Math.cos(phase);
   }
 
   const tGrow = smootherstep(1, 76, f);
@@ -498,10 +509,15 @@ function evaluateSceneAtElapsed(elapsedSec) {
 
   let animSec;
   if (elapsedSec < LOOP_START_SEC) {
-    animSec = elapsedSec;
+    animSec = Math.max(MIN_ANIM_SEC, elapsedSec);
   } else {
-    animSec = LOOP_START_SEC + ((elapsedSec - LOOP_START_SEC) % LOOP_LEN_SEC);
+    // Seamless cosine ping-pong strictly inside [LOOP_START_SEC, loopEndSec] (< maxClipSec):
+    // zero loop seam jump and mathematically impossible to ever flash back to the small bud!
+    const phase = ((elapsedSec - LOOP_START_SEC) / BREATH_PERIOD_SEC) * Math.PI * 2;
+    const pingPong = 0.5 - 0.5 * Math.cos(phase);
+    animSec = LOOP_START_SEC + pingPong * (loopEndSec - LOOP_START_SEC);
   }
+  animSec = Math.min(maxClipSec - 0.02, Math.max(MIN_ANIM_SEC, animSec));
   const frameFloat = animSec * FPS;
 
   mixer.setTime(animSec);
@@ -522,7 +538,7 @@ function evaluateSceneAtElapsed(elapsedSec) {
   pMat.opacity = 0.18 + 0.35 * smootherstep(50, 155, frameFloat);
 
   if (!userTookControl) {
-    updateCinematicCamera(frameFloat);
+    updateCinematicCamera(frameFloat, elapsedSec);
   }
   controls.update();
 
@@ -594,12 +610,12 @@ function toggleViewMode() {
   viewMode = viewMode === "ascii" ? "3d" : "ascii";
   applyViewModeUI();
   if (modelReady) {
-    // Immediate redraw on toggle so transition feels instant
+    const elapsedSec = startTimeMs !== null ? (performance.now() - startTimeMs) / 1000 : MIN_ANIM_SEC;
+    const frameFloat = evaluateSceneAtElapsed(elapsedSec);
     if (viewMode === "3d") {
       renderer.render(scene, camera);
-    } else if (startTimeMs !== null) {
-      const elapsedSec = (performance.now() - startTimeMs) / 1000;
-      renderLiveAscii(evaluateSceneAtElapsed(elapsedSec), elapsedSec);
+    } else {
+      renderLiveAscii(frameFloat, elapsedSec);
     }
   }
 }
