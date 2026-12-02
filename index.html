@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070408" />
+  <meta name="description" content="Moja ljubavi — Za moju veliku ljubav" />
+  <title>Moja ljubavi</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070408'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-size='38' fill='%23f296b9'%3E%40%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="scene" aria-label="Moja ljubavi — ASCII i 3D božur">
+    <header class="top-title" id="topTitle">
+      <span class="ascii-ornament" aria-hidden="true">· · * · ·</span>
+      <h1>Moja ljubavi</h1>
+    </header>
+
+    <section class="stage-wrap" id="stageWrap">
+      <!-- Live interactive WebGL 3D canvas (always drives OrbitControls & 3D bloom) -->
+      <canvas id="glCanvas" class="gl-canvas" aria-label="Interaktivni 3D božur"></canvas>
+      <!-- Real-time 3D-to-ASCII Retina overlay canvas (fades out cleanly in 3D mode) -->
+      <canvas id="asciiCanvas" class="ascii-canvas" aria-label="Animirani ASCII božur koji raste i cveta"></canvas>
+      <div class="loading-pill" id="loadingPill">· · ·</div>
+      <div class="orbit-hint" id="orbitHint">↻ Prevuci za 3D rotaciju</div>
+    </section>
+
+    <footer class="dedication-wrap">
+      <div class="dedication" id="dedication">
+        <div class="dedication-rule" aria-hidden="true">--- . * . ---</div>
+        <p class="dedication-text">Za moju veliku ljubav</p>
+      </div>
+
+      <div class="controls" aria-label="Kontrole">
+        <button type="button" class="ctrl-btn" id="replayBtn" title="Pusti ponovo od početka">
+          <span class="btn-icon" aria-hidden="true">↻</span> Ponovo
+        </button>
+        <button type="button" class="ctrl-btn ctrl-btn-accent" id="viewBtn" title="Prebaci između ASCII i 3D prikaza">
+          <span class="btn-icon" aria-hidden="true">◈</span> <span id="viewLabel">3D</span>
+        </button>
+        <button type="button" class="ctrl-btn" id="monoBtn" title="Promeni boju ASCII prikaza">
+          <span class="btn-icon" aria-hidden="true">◐</span> <span id="monoLabel">Mono</span>
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Local Blender scenes, high-res raw renders, QA outputs, and build scripts
+work/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
